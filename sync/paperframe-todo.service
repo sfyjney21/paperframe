@@ -1,0 +1,33 @@
+[Unit]
+Description=PaperFrame Microsoft To Do snapshot service
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=120
+StartLimitBurst=3
+ConditionPathExists=/etc/paperframe-todo/config.json
+
+[Service]
+Type=simple
+DynamicUser=yes
+User=paperframe-todo
+StateDirectory=paperframe-todo
+StateDirectoryMode=0700
+LoadCredential=paperframe.json:/etc/paperframe-todo/config.json
+Environment=PYTHONPATH=/opt/paperframe-todo/vendor
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 /opt/paperframe-todo/todo_service.py serve --config %d/paperframe.json
+UMask=0077
+Restart=on-failure
+RestartSec=10
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=256M
+TasksMax=32
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,9 @@
+menu "PaperFrame"
+    config PAPERFRAME_WEATHER_ENDPOINT
+        string "HTTPS endpoint for current temperature"
+        default ""
+        help
+            Product endpoint returning {"temperature":23.4} and optionally an
+            integer WMO "code". The device adds latitude and longitude.
+
+endmenu

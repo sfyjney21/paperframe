@@ -1,0 +1,9 @@
+{
+  "pages": ["pages/index/index"],
+  "window": {
+    "navigationBarTitleText": "墨水相框",
+    "navigationBarBackgroundColor": "#faf7ef",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#faf7ef"
+  }
+}

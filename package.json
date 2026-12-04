@@ -1,0 +1,12 @@
+{
+  "name": "paperframe-control",
+  "private": true,
+  "scripts": {
+    "prepare:mini": "node tools/build-mini.cjs",
+    "test": "npm run prepare:mini && node --test tests/*.test.js"
+  },
+  "devDependencies": {
+    "@noble/ciphers": "1.3.0",
+    "esbuild": "0.28.2"
+  }
+}

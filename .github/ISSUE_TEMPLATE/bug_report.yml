@@ -1,0 +1,17 @@
+name: 问题报告
+description: 记录构建、连接或显示问题
+body:
+  - type: textarea
+    id: environment
+    attributes:
+      label: 测试环境
+      description: 填写涉及的提交、系统、开发板或屏幕型号。
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 操作步骤、预期和实际结果
+      description: 日志或截图请先打码，保护 Wi-Fi 密码、相框密钥和个人待办。
+    validations:
+      required: true

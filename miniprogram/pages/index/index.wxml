@@ -1,0 +1,235 @@
+<template name="landscape">
+  <view class="landscape">
+    <view class="landscape-sun"></view>
+    <view class="landscape-ridge"></view>
+    <view class="landscape-ridge foreground"></view>
+  </view>
+</template>
+<view class="page">
+  <view class="connection">
+    <view class="state"><view class="dot {{connected ? 'active' : ''}}"></view>
+      <text>{{connected ? '相框已连接' : '相框未连接'}}</text>
+    </view>
+    <button wx:if="{{connected}}" class="small plain" bindtap="disconnect" disabled="{{busy || uploading}}">断开</button>
+    <button wx:else class="small plain" bindtap="scan" disabled="{{busy}}">{{scanning ? '停止搜索' : '连接相框'}}</button>
+  </view>
+
+  <view wx:if="{{devices.length}}" class="device-list">
+    <button wx:for="{{devices}}" wx:key="id" class="outline device" data-id="{{item.id}}" bindtap="connect"
+      disabled="{{busy}}">{{item.name}}<text>连接 ›</text></button>
+  </view>
+
+  <view class="tabs">
+    <button class="{{tab === 'photo' ? 'selected' : ''}}" data-tab="photo" bindtap="switchTab">创作</button>
+    <button class="{{tab === 'display' ? 'selected' : ''}}" data-tab="display" bindtap="switchTab">屏幕</button>
+    <button class="{{tab === 'network' ? 'selected' : ''}}" data-tab="network" bindtap="switchTab">设置</button>
+  </view>
+
+  <view wx:if="{{notice}}" class="notice" aria-role="status">{{notice}}</view>
+
+  <view wx:if="{{tab === 'photo'}}" class="photo-section">
+    <canvas id="imageCanvas" type="2d" class="image-canvas"></canvas>
+    <view class="section-line">
+      <text class="heading">{{creative === 'photo' ? '照片' : '便签'}}</text>
+      <button class="small outline section-action" data-mode="{{creative === 'photo' ? 'note' : 'photo'}}"
+        bindtap="chooseCreative" disabled="{{busy || uploading}}">{{creative === 'photo' ? '写便签' : '去选图'}}</button>
+    </view>
+    <view wx:if="{{creative === 'photo' || previewPath}}" class="frame">
+      <view id="photoPreview" class="preview" style="border-radius: {{previewRadius}};"
+        bindtouchstart="beginCrop" catchtouchmove="holdCrop" bindtouchend="endCrop" bindtouchcancel="cancelCrop">
+        <image wx:if="{{previewPath}}" src="{{previewPath}}" mode="aspectFit"></image>
+        <block wx:else><template is="landscape" /></block>
+        <text wx:if="{{!previewPath}}" class="sample-label">示例</text>
+      </view>
+    </view>
+
+    <button wx:if="{{creative === 'photo' && !previewPath}}" class="primary wide photo-select" bindtap="choosePhoto" disabled="{{busy || uploading}}">从相册选图</button>
+    <view wx:if="{{creative === 'photo' && previewPath}}" class="panel editor">
+        <view class="section-line">
+          <text class="field-title">调整</text>
+          <button class="plain" bindtap="choosePhoto" disabled="{{busy || uploading}}">换一张</button>
+        </view>
+        <view class="editor-tabs">
+          <button class="{{editorTab === 'crop' ? 'selected' : ''}}" data-tab="crop" bindtap="chooseEditorTab">构图</button>
+          <button class="{{editorTab === 'color' ? 'selected' : ''}}" data-tab="color" bindtap="chooseEditorTab">调色</button>
+          <button class="{{editorTab === 'paper' ? 'selected' : ''}}" data-tab="paper" bindtap="chooseEditorTab">相纸</button>
+        </view>
+        <view wx:if="{{editorTab === 'crop'}}">
+          <view class="hint">拖动取景，双指缩放</view>
+          <view class="edit-control"><text>缩放</text>
+            <slider min="100" max="300" value="{{edit.zoom}}" data-key="zoom" bindchange="adjustPhoto" disabled="{{busy || uploading}}" activeColor="#9b3729" block-size="16" />
+            <text class="edit-value">{{edit.zoom}}%</text>
+          </view>
+          <view class="edit-control"><text>角度</text>
+            <slider min="-45" max="45" value="{{edit.angle}}" data-key="angle" bindchange="adjustPhoto" disabled="{{busy || uploading}}" activeColor="#9b3729" block-size="16" />
+            <text class="edit-value">{{edit.angle}}°</text>
+          </view>
+          <button class="outline small" bindtap="rotatePhoto" disabled="{{busy || uploading}}">旋转 90°</button>
+        </view>
+        <view wx:elif="{{editorTab === 'color'}}">
+          <view class="preset-grid">
+            <button wx:for="{{presets}}" wx:key="label" class="outline small" data-index="{{index}}" bindtap="applyPreset" disabled="{{busy || uploading}}">{{item.label}}</button>
+          </view>
+          <view wx:for="{{editSliders}}" wx:key="key" class="edit-control">
+            <text>{{item.label}}</text>
+            <slider min="{{item.min}}" max="{{item.max}}" value="{{edit[item.key]}}" data-key="{{item.key}}" bindchange="adjustPhoto" disabled="{{busy || uploading}}"
+              activeColor="#9b3729" backgroundColor="#ebe5d9" block-size="16" />
+            <text class="edit-value">{{edit[item.key]}}</text>
+          </view>
+          <picker range="{{options.dither}}" data-key="dither" bindchange="setEditOption" disabled="{{busy || uploading}}">
+            <view class="row"><text>抖动</text><text class="value">{{editLabels.dither}} ›</text></view>
+          </picker>
+          <picker range="{{options.space}}" data-key="space" bindchange="setEditOption" disabled="{{busy || uploading}}">
+            <view class="row"><text>色域</text><text class="value">{{editLabels.space}} ›</text></view>
+          </picker>
+          <view class="row"><text>自动色阶</text><switch checked="{{edit.levels}}" bindchange="toggleLevels" color="#9b3729" disabled="{{busy || uploading}}" /></view>
+        </view>
+        <view wx:else>
+          <picker range="{{options.layout}}" data-key="layout" bindchange="setEditOption" disabled="{{busy || uploading}}">
+            <view class="row"><text>版式</text><text class="value">{{editLabels.layout}} ›</text></view>
+          </picker>
+          <input class="input" placeholder="添加一行文字" value="{{edit.caption}}" maxlength="36" bindblur="setCaption" disabled="{{busy || uploading}}" />
+          <view wx:if="{{edit.caption}}" class="edit-control"><text>字号</text>
+            <slider min="22" max="66" value="{{edit.textSize}}" data-key="textSize" bindchange="adjustPhoto" disabled="{{busy || uploading}}" activeColor="#9b3729" block-size="16" />
+            <text class="edit-value">{{edit.textSize}}</text>
+          </view>
+          <picker range="{{options.stamp}}" data-key="stamp" bindchange="setEditOption" disabled="{{busy || uploading}}">
+            <view class="row"><text>时间戳</text><text class="value">{{editLabels.stamp}} ›</text></view>
+          </picker>
+        </view>
+        <button class="plain reset-button small" bindtap="resetPhoto" disabled="{{busy || uploading}}">重置调整</button>
+    </view>
+    <view wx:if="{{creative === 'note'}}" class="panel editor">
+      <input class="input" placeholder="便签标题" value="{{noteTitle}}" data-field="noteTitle" bindinput="input" maxlength="24" disabled="{{busy || uploading}}" />
+      <textarea class="input note-input" placeholder="一行一条事项，例如 [ ] 浇花" value="{{noteContent}}" data-field="noteContent" bindinput="input" maxlength="180" disabled="{{busy || uploading}}" />
+      <picker range="{{noteThemes}}" bindchange="chooseNoteTheme" disabled="{{busy || uploading}}">
+        <view class="row"><text>配色</text><text class="value">{{noteThemes[noteTheme]}} ›</text></view>
+      </picker>
+      <button class="outline wide" bindtap="generateNote" disabled="{{busy || uploading}}">生成便签预览</button>
+    </view>
+    <block wx:if="{{previewPath}}">
+      <picker class="panel picker" range="{{slots}}" value="{{slot}}" bindchange="chooseSlot" disabled="{{uploading}}">
+        <view class="row"><text>保存到</text><text class="value">{{slots[slot]}}{{display.photoSlots[slot] ? ' · 将覆盖' : ''}} ›</text></view>
+      </picker>
+      <view wx:if="{{!uploading}}">
+        <button class="primary wide" bindtap="upload" data-upload="show" disabled="{{!connected || busy || (creative === 'note' && noteDirty)}}">保存并上屏</button>
+        <view class="actions">
+          <button class="outline" data-upload="save" bindtap="upload" disabled="{{!connected || busy || (creative === 'note' && noteDirty)}}">只存到图库</button>
+          <button class="outline" bindtap="exportImage" disabled="{{busy || (creative === 'note' && noteDirty)}}">导出到手机</button>
+        </view>
+      </view>
+      <view wx:else class="transfer">
+        <progress percent="{{progress}}" show-info activeColor="#9e382a" stroke-width="4" />
+        <button class="outline wide" bindtap="cancelUpload">取消传图</button>
+      </view>
+    </block>
+    <view wx:if="{{connected && display.photoSlots}}" class="panel gallery-panel">
+      <text class="field-title">设备图库</text>
+      <view wx:for="{{slots}}" wx:key="*this" class="row gallery-row">
+        <text>{{item}}</text>
+        <view wx:if="{{display.photoSlots[index]}}" class="gallery-actions">
+          <button class="plain small" data-slot="{{index}}" bindtap="showGallerySlot" disabled="{{busy || uploading}}">上屏</button>
+          <button class="plain small" data-slot="{{index}}" bindtap="removeGallerySlot" disabled="{{busy || uploading}}">删除</button>
+        </view>
+        <text wx:else class="hint">空</text>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{tab === 'display'}}">
+    <view class="section-line">
+      <text class="heading">屏幕模式</text>
+      <text wx:if="{{display.panel === 'refreshing'}}" class="hint">正在刷新</text>
+    </view>
+    <view wx:if="{{display.panel === 'error'}}" class="notice">上次刷新失败，请重试</view>
+    <view class="mode-list">
+      <button wx:for="{{modes}}" wx:key="key" class="mode-card {{display.mode === item.key ? 'chosen' : ''}}"
+        data-mode="{{item.key}}" bindtap="setMode" disabled="{{!connected || busy || uploading}}">
+        <view class="mode-face {{item.key}}">
+          <image wx:if="{{item.key === 'weather'}}" src="/assets/weather/partly.png" mode="aspectFit" />
+          <block wx:elif="{{item.key === 'photo' || item.key === 'combined'}}"><template is="landscape" /></block>
+          <view wx:elif="{{item.key === 'todo'}}" class="mode-todo-art"></view>
+          <view wx:else class="mode-calendar-art"></view>
+          <view wx:if="{{item.key === 'combined'}}" class="mode-weather-detail"></view>
+        </view>
+        <text class="mode-title">{{item.label}}</text>
+        <view class="mode-radio"></view>
+      </button>
+    </view>
+    <view wx:if="{{display.mode === 'todo' && display.todo !== 'ready'}}" class="hint">
+      {{display.todo === 'unset' ? '在联网页面设置 Microsoft To Do。' : (display.todo === 'error' ? '同步暂未成功，相框会自动重试。' : '正在等待第一份待办，收到后会自动上屏。')}}
+    </view>
+    <view class="panel display-settings">
+      <picker range="{{rotations}}" bindchange="rotate" disabled="{{!connected || busy || uploading}}">
+        <view class="row"><text>屏幕方向</text><text class="value">{{display.rotation || 0}}° ›</text></view>
+      </picker>
+      <view class="actions">
+        <button class="outline" bindtap="nextPhoto" disabled="{{!connected || busy || uploading}}">下一张</button>
+        <button class="outline" bindtap="refresh" disabled="{{!connected || busy || uploading}}">刷新屏幕</button>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{tab === 'network'}}">
+    <view class="section-line"><text class="heading">天气</text></view>
+    <view class="weather-panel">
+      <view class="weather-summary">
+        <view class="weather-reading">
+          <block wx:if="{{display.weather && !display.weather.stale}}">
+            <view class="temperature">{{weatherDegrees}}<text>°</text></view>
+            <view class="condition">{{weatherCondition}}</view>
+            <view wx:if="{{weatherTime}}" class="hint">更新于 {{weatherTime}}</view>
+          </block>
+          <view wx:else class="weather-empty">{{display.weatherConfigured === false ? '天气接口未配置' : (display.weatherFetchFailed ? '稍后自动重试' : (display.weatherLocationSet ? '等待天气数据' : '选择天气城市'))}}</view>
+        </view>
+        <image class="weather-art" src="/assets/weather/{{display.weather ? weatherArt : 'pending'}}.png" mode="aspectFit" />
+      </view>
+    </view>
+    <view class="settings-group">
+      <view wx:if="{{display.forecastEnabled === true || display.forecastEnabled === false}}" class="row forecast-option">
+        <view>
+          <view class="forecast-label">显示七天预报</view>
+          <view class="hint">从明天起，显示天气和最高／最低温</view>
+        </view>
+        <switch checked="{{display.forecastEnabled}}" bindchange="setWeatherForecast"
+          disabled="{{!connected || busy || uploading}}" color="#973f2e" aria-label="显示七天预报" />
+      </view>
+      <picker class="picker" range="{{cities}}" bindchange="chooseWeatherCity" disabled="{{busy || uploading}}">
+        <view class="row"><text>天气城市</text><text class="value">{{city || '选择城市'}} ›</text></view>
+      </picker>
+      <button class="plain small coordinates-toggle" bindtap="toggleCoordinateForm">{{coordinateForm ? '收起坐标' : '手动填写坐标'}}</button>
+      <view wx:if="{{coordinateForm}}" class="coordinates">
+        <input class="input" placeholder="纬度" value="{{latitude}}" data-field="latitude" bindinput="input" />
+        <input class="input" placeholder="经度" value="{{longitude}}" data-field="longitude" bindinput="input" />
+      </view>
+      <view class="actions">
+        <button class="primary" bindtap="saveLocation" disabled="{{!connected || busy || uploading}}">保存位置</button>
+        <button class="outline" bindtap="updateWeather" disabled="{{!connected || busy || uploading}}">更新天气</button>
+      </view>
+    </view>
+    <view class="settings-group wifi-settings">
+      <button class="row settings-row" bindtap="toggleWifiForm">
+        <text>Wi-Fi</text>
+        <text class="value">{{display.wifi === 'online' ? '在线' : (display.wifi === 'joining' ? '连接中' : '离线')}} {{wifiForm ? '⌃' : '›'}}</text>
+      </button>
+      <view wx:if="{{wifiForm}}">
+        <input class="input" placeholder="2.4 GHz 网络名称" value="{{ssid}}" data-field="ssid" bindinput="input" />
+        <input class="input" placeholder="网络密码" value="{{password}}" data-field="password" bindinput="input" password />
+        <button class="primary wide" bindtap="saveWifi" disabled="{{!connected || busy || uploading || !display.secure}}">保存并连接</button>
+        <view wx:if="{{connected && !display.secure}}" class="hint">配对后可发送网络密码</view>
+      </view>
+    </view>
+    <view wx:if="{{display.todo}}" class="settings-group wifi-settings">
+      <button class="row settings-row" bindtap="toggleTodoForm">
+        <text>Microsoft To Do</text>
+        <text class="value">{{display.todo === 'ready' ? '已同步' : (display.todo === 'unset' ? '未设置' : (display.todo === 'error' ? '等待重试' : '等待同步'))}} {{todoForm ? '⌃' : '›'}}</text>
+      </button>
+      <view wx:if="{{todoForm}}">
+        <input class="input" placeholder="相框同步地址（HTTPS）" value="{{todoUrl}}" data-field="todoUrl" bindinput="input" />
+        <input class="input" placeholder="相框连接密钥" value="{{todoToken}}" data-field="todoToken" bindinput="input" password />
+        <button class="primary wide" bindtap="saveTodo" disabled="{{!connected || busy || uploading || !display.secure}}">保存待办同步</button>
+      </view>
+    </view>
+    <button class="plain status-button" bindtap="status" disabled="{{!connected || busy || uploading}}">读取设备状态</button>
+  </view>
+</view>
