@@ -10,7 +10,11 @@ A four-color e-paper photo frame with ESP32-C3 firmware and a WeChat Mini Progra
 - 样机的 768×552 四色圆角墨水屏取自适配华为 nova 14 Pro 的彩显屏手机壳，屏背丝印为 `SE0398NZ07-FNG-A0`。接线和烧录步骤见[固件说明](firmware/README.md)。
 - 小程序本地构建使用 Node.js 22 与 npm，真机预览使用微信开发者工具和自己的小程序 AppID。
 
-## 运行小程序
+## 下载与安装
+
+在 [GitHub Releases](../../releases) 下载固件包和小程序包。解压固件包前先确认开发板型号，烧录前备份现有 Flash。接线和烧录偏移见[固件说明](firmware/README.md)。解压小程序包后，用微信开发者工具导入含 `project.config.json` 的目录，填入自己的小程序 AppID 后即可编译和生成真机预览。
+
+## 从源码构建小程序
 
 ```sh
 npm ci
