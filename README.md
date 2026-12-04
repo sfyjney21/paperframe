@@ -7,7 +7,7 @@ A four-color e-paper photo frame with ESP32-C3 firmware and a WeChat Mini Progra
 ## 硬件与依赖
 
 - ESP32-C3 SuperMini，4 MB Flash。
-- 768×552 四色圆角墨水屏，样机丝印为 `SE0398NZ07-FNG-A0`。接线和烧录步骤见[固件说明](firmware/README.md)。
+- 样机的 768×552 四色圆角墨水屏取自一款适配华为 nova 系列手机的墨水屏保护壳，屏背丝印为 `SE0398NZ07-FNG-A0`。接线和烧录步骤见[固件说明](firmware/README.md)。
 - 小程序本地构建使用 Node.js 22 与 npm，真机预览使用微信开发者工具和自己的小程序 AppID。
 
 ## 运行小程序
